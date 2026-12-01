@@ -1,14 +1,13 @@
 name: update aura cask (with checksum)
 
-# 由 debugly/fsplayer 的 aura-macos.yml 在发布 Aura-macos-<version> 后自动触发，
-# 把新版本号和 zip 的 sha256 写进 Casks/aura.rb。
-# 和 fsplayer-spm 的 upgrade-with-checksum.yml 同构：checksum 由源仓库算好后传进来，
-# 这里不再下载 zip 重算 —— release CDN 是最终一致的，刚发布时下载可能拿不到。
+# 手动应急更新 Casks/aura.rb 的 workflow（常规发版由 debugly/Aura 的 aura-macos.yml
+# 通过 HOMEBREW_DEPLOY_KEY 直接更新并推送）。
+# checksum 由外部算好后传入，这里不再下载 zip 重算，避免 release CDN 最终一致性导致的 404。
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Aura macOS 版本号（如 0.10.3）'
+        description: 'Aura macOS 版本号（如 0.11.0）'
         required: true
         type: string
       checksum:
@@ -37,16 +36,32 @@ jobs:
         test -n "$CHECKSUM" || { echo "::error::checksum 为空"; exit 1; }
         echo "updating aura to ${VERSION} (${CHECKSUM})"
 
-        # cask 文件是本仓库的唯一真源，只改 version / sha256 两行，其余保持原样。
-        # 这里刻意用 `sed -i.bak` + 删备份，而不是 macOS 的 `sed -i ''`：
-        # runner 是 ubuntu(GNU sed)，`-i ''` 会把空串当成下一个参数、即脚本，
-        # 于是报 "can't read s/...: No such file or directory"。GNU 和 BSD 都吃 -i.bak。
-        sed -i.bak "s/^  version .*/  version \"${VERSION}\"/"     Casks/aura.rb
-        sed -i.bak "s/^  sha256 \".*\"/  sha256 \"${CHECKSUM}\"/" Casks/aura.rb
+        mkdir -p Casks
+        sed 's/^        //' > Casks/aura.rb << 'FORMULA'
+        cask "aura" do
+          version "VERSION_PLACEHOLDER"
+          sha256 "SHA256_PLACEHOLDER"
+
+          url "https://github.com/debugly/Aura/releases/download/Aura-macos-#{version}/Aura-macos-#{version}.zip"
+          name "Aura"
+          desc "Multi-platform video player based on FSPlayer"
+          homepage "https://github.com/debugly/Aura"
+
+          app "AuraPlayer.app"
+
+          zap trash: [
+            "~/Library/Preferences/cn.debugly.AuraPlayer.plist",
+            "~/Library/Caches/cn.debugly.AuraPlayer",
+            "~/Library/Application Support/CrashReporter/AuraPlayer*",
+          ]
+        end
+        FORMULA
+
+        sed -i.bak "s/VERSION_PLACEHOLDER/${VERSION}/g; s/SHA256_PLACEHOLDER/${CHECKSUM}/g" Casks/aura.rb
         rm -f Casks/aura.rb.bak
 
-        grep -q "version \"${VERSION}\""     Casks/aura.rb || { echo "::error::version 没替换上"; exit 1; }
-        grep -q "sha256 \"${CHECKSUM}\""     Casks/aura.rb || { echo "::error::sha256 没替换上"; exit 1; }
+        grep -q "version \"${VERSION}\"" Casks/aura.rb || { echo "::error::version 没替换上"; exit 1; }
+        grep -q "sha256 \"${CHECKSUM}\"" Casks/aura.rb || { echo "::error::sha256 没替换上"; exit 1; }
         cat Casks/aura.rb
 
     - name: Commit and push
