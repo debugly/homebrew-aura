@@ -1,6 +1,6 @@
 cask "aura" do
-  version "0.11.0"
-  sha256 "9b9acb175a84958e1ea6041498956b93779911e1c8f2e6f29e6b7a171fddb287"
+  version "0.11.1"
+  sha256 "f88ec3a849f032989c19c917f73830a1ee3fe65269622d8199376201ecd53a29"
 
   url "https://github.com/debugly/Aura/releases/download/Aura-macos-#{version}/Aura-macos-#{version}.zip"
   name "Aura"
@@ -11,8 +11,8 @@ cask "aura" do
 
   postflight do
     system_command "/usr/bin/xattr",
-                   args:         ["-dr", "com.apple.quarantine", "#{appdir}/AuraPlayer.app"],
-                   must_succeed: false
+         args:         ["-dr", "com.apple.quarantine", "#{appdir}/AuraPlayer.app"],
+         must_succeed: false
   end
 
   caveats <<~EOS
