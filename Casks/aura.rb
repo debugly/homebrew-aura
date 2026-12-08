@@ -1,6 +1,6 @@
 cask "aura" do
-  version "0.11.1"
-  sha256 "f88ec3a849f032989c19c917f73830a1ee3fe65269622d8199376201ecd53a29"
+  version "0.11.2"
+  sha256 "948fb41656f54847541619d3b98f175089fa6323bf50af9e374a6790e6786a74"
 
   url "https://github.com/debugly/Aura/releases/download/Aura-macos-#{version}/Aura-macos-#{version}.zip"
   name "Aura"
